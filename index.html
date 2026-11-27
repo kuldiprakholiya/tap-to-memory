@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tap-to-Memory</title>
+<meta name="theme-color" content="#c75b4a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Tap-to-Memory">
+<link id="manifest" rel="manifest">
+<link id="appleIcon" rel="apple-touch-icon">
+<!-- ================= CONFIG: your Supabase values ================= -->
+<script>
+  const SUPABASE_URL = "https://fttpoehtvexbpkbtpaye.supabase.co";
+  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ0dHBvZWh0dmV4YnBrYnRwYXllIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3NzIwMTksImV4cCI6MjExMTM0ODAxOX0.YdBLzADE9iZxVL6XkVh5hvSwa-vrhvfBzg1E0CH3eD8";
+</script>
+<!-- =============================================================== -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{--bg:#fcf8f3;--card:#fff;--ink:#2a2420;--muted:#8a7f76;--accent:#c75b4a;
+    --accent-soft:#f6e3de;--line:#ece3da;--radius:18px;}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;line-height:1.5}
+  body{padding-top:env(safe-area-inset-top)}
+  .appbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;
+    background:rgba(252,248,243,.88);backdrop-filter:saturate(1.3) blur(12px);
+    -webkit-backdrop-filter:saturate(1.3) blur(12px);border-bottom:1px solid var(--line);
+    padding:12px 18px;padding-top:calc(12px + env(safe-area-inset-top));margin-top:calc(-1 * env(safe-area-inset-top))}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:16px;letter-spacing:-.2px}
+  .appicon{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#fff;
+    background:var(--accent);font-size:15px;box-shadow:0 2px 6px rgba(0,0,0,.12);transition:background .25s}
+  .appbar .right{margin-left:auto}
+  .barlink{font-size:13px;color:var(--accent);text-decoration:none;font-weight:600;cursor:pointer}
+  .wrap{max-width:560px;margin:0 auto;padding:18px 18px calc(70px + env(safe-area-inset-bottom))}
+  h1,h2,h3{font-weight:600;line-height:1.25;margin:0 0 .4em}
+  h1{font-size:26px}h2{font-size:20px}h3{font-size:16px}
+  p{margin:0 0 .8em}
+  .muted{color:var(--muted)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    background:var(--accent);color:#fff;border:none;padding:13px 20px;border-radius:999px;
+    font-size:15px;font-weight:600;cursor:pointer;text-decoration:none;text-align:center;position:relative;overflow:hidden}
+  .btn:active{transform:scale(.98);opacity:.9}
+  .btn.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+  .btn.full{display:flex;width:100%}
+  .btn.sm{padding:10px 16px;font-size:14px}
+  .btn+.btn.full{margin-top:10px}
+  .btn input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin:0 0 16px;
+    box-shadow:0 1px 2px rgba(42,36,32,.03)}
+  input,textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;
+    font-size:15px;font-family:inherit;background:#fff;color:var(--ink)}
+  textarea{min-height:80px;resize:vertical}
+  label.fld{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:0 0 6px}
+  .field{margin:0 0 14px}
+  .hero{background:linear-gradient(160deg,var(--accent-soft),#fff);border:1px solid var(--line);
+    border-radius:22px;padding:28px 20px;text-align:center;margin-bottom:18px}
+  .hero .emoji{font-size:40px}
+  .gallery{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+  .gallery.one{grid-template-columns:1fr}
+  .gallery img,.gallery video{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:14px;
+    border:1px solid var(--line);background:#f1ece6;display:block}
+  .msg{background:var(--accent-soft);border-radius:14px;padding:16px;font-size:16px;white-space:pre-wrap;margin-bottom:14px}
+  .inforow{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .inforow:last-child{border-bottom:none}
+  .inforow .k{color:var(--muted)}
+  .inforow .v{font-weight:600;text-align:right}
+  .voicebox{margin:14px 0}
+  audio{width:100%}
+  .thumbrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .thumbrow .t{position:relative;width:70px;height:70px}
+  .thumbrow img,.thumbrow video{width:70px;height:70px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+  .thumbrow .x{position:absolute;top:-6px;right:-6px;background:#2a2420;color:#fff;border:none;
+    border-radius:50%;width:22px;height:22px;font-size:13px;cursor:pointer;line-height:1}
+  .taglist a{display:flex;justify-content:space-between;align-items:center;padding:12px 4px;
+    border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+  .taglist a:last-child{border-bottom:none}
+  .pill{font-size:12px;color:var(--accent);background:var(--accent-soft);padding:3px 10px;border-radius:999px}
+  .notice{background:#fff;border:1px dashed var(--line);border-radius:14px;padding:16px;color:var(--muted);font-size:14px}
+  .err{color:var(--accent);font-size:13px;margin-top:6px}
+  .ok{color:#2f7d5f;font-size:13px;margin-top:6px}
+  a.link{color:var(--accent);cursor:pointer}
+  .foot{margin-top:30px;text-align:center;font-size:12px;color:var(--muted)}
+  .loader{text-align:center;color:var(--muted);padding:40px 0}
+  .uploadbtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+  .ownerbar{display:flex;gap:6px;align-items:center;justify-content:center;background:#fff;
+    border:1px solid var(--line);border-radius:999px;padding:8px 10px;margin-bottom:16px;font-size:13px;color:var(--muted)}
+  .voicenote{display:flex;align-items:center;gap:10px;background:var(--accent-soft);border-radius:12px;padding:10px 12px;margin-top:8px}
+  .installhint{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);
+    border-radius:14px;padding:13px 14px;margin-bottom:16px;font-size:13.5px;color:var(--muted)}
+  .installhint .ii{font-size:18px;line-height:1}
+  .installhint b{color:var(--ink)}
+  .installhint .dismiss{margin-left:auto;color:var(--accent);font-weight:600;text-decoration:none;white-space:nowrap;cursor:pointer}
+  .seg{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+  .seg button{flex:1;min-width:calc(50% - 4px);border:1.5px solid var(--line);background:#fff;border-radius:14px;
+    padding:12px 8px;font-size:13.5px;font-weight:600;color:var(--ink);cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:5px;transition:.15s}
+  .seg button .e{font-size:22px}
+  .seg button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .segnote{font-size:12px;color:var(--muted);margin:0 0 14px}
+  .linkbox{word-break:break-all;background:var(--accent-soft);border-radius:10px;padding:10px 12px;font-size:13px;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="appbar">
+  <div class="brand"><span class="appicon">&#127991;</span><span>Tap-to-Memory</span></div>
+  <a class="barlink right" id="homeLink" style="display:none">My keychains</a>
+</div>
+<div class="wrap" id="app"><div class="loader">Loading&#8230;</div></div>
+<script>
+const app=document.getElementById('app');
+let sb=null, session=null, canWrite=false, userId=null;
+const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone===true;
+if(standalone) document.body.classList.add('standalone');
+
+/* ---------- Use-case themes ---------- */
+const THEMES={
+  gift:{name:'Gift',emoji:'&#128157;',accent:'#c75b4a',soft:'#f6e3de',
+    titleLabel:'Title',titlePh:'Happy Birthday Priya &#127874;',
+    media:true,voice:true,
+    edit:[{key:'message',label:'Message',ph:'Write a note, a memory&#8230;',el:'textarea'}]},
+  pet:{name:'Pet Tag',emoji:'&#128062;',accent:'#2f7d5f',soft:'#dbeee4',
+    titleLabel:"Pet's name",titlePh:'Bruno',
+    media:true,voice:false,
+    edit:[{key:'phone',label:"Owner's phone",ph:'+91&#8230;',el:'tel'},
+          {key:'reward',label:'Reward note (optional)',ph:'Reward if returned &#128591;',el:'text'},
+          {key:'message',label:'Note (optional)',ph:'Friendly, needs medicine at 6pm&#8230;',el:'textarea'}]},
+  safety:{name:'Safety ID',emoji:'&#128680;',accent:'#d1495b',soft:'#f7dde1',
+    titleLabel:'Name',titlePh:'Ramesh Patel',
+    media:true,voice:false,
+    edit:[{key:'phone',label:'Emergency contact',ph:'+91&#8230;',el:'tel'},
+          {key:'phone2',label:'Second contact (optional)',ph:'+91&#8230;',el:'tel'},
+          {key:'blood',label:'Blood group (optional)',ph:'O+',el:'text'},
+          {key:'address',label:'Address (optional)',ph:'House, area, city',el:'textarea'},
+          {key:'message',label:'Medical note (optional)',ph:'Diabetic, allergic to&#8230;',el:'textarea'}]},
+  card:{name:'Digital Card',emoji:'&#128188;',accent:'#3a5a9b',soft:'#dde6f5',
+    titleLabel:'Name / shop',titlePh:'Kuldip &middot; GharEase',
+    media:true,voice:false,
+    edit:[{key:'tagline',label:'Tagline (optional)',ph:'Home &amp; kitchen essentials',el:'text'},
+          {key:'phone',label:'Phone',ph:'+91&#8230;',el:'tel'},
+          {key:'website',label:'Website / link (optional)',ph:'https://&#8230;',el:'url'},
+          {key:'upi',label:'UPI ID (optional)',ph:'name@upi',el:'text'},
+          {key:'message',label:'About (optional)',ph:'A line about you or the shop&#8230;',el:'textarea'}]},
+  social:{name:'Social ID',emoji:'&#128279;',accent:'#7c3aed',soft:'#ece7fb',
+    titleLabel:'Display name',titlePh:'Kuldip',
+    media:true,voice:false,
+    edit:[{key:'instagram',label:'Instagram (@handle or link)',ph:'@kuldip',el:'text'},
+          {key:'youtube',label:'YouTube (@handle or link, optional)',ph:'@kuldip',el:'text'},
+          {key:'snapchat',label:'Snapchat (username, optional)',ph:'kuldip',el:'text'},
+          {key:'website',label:'Other link (optional)',ph:'https://&#8230;',el:'url'},
+          {key:'message',label:'Bio (optional)',ph:'A line about you&#8230;',el:'textarea'}]}
+};
+const TYPE_ORDER=['gift','pet','safety','card','social'];
+const DEFAULT_ACCENT='#c75b4a',DEFAULT_SOFT='#f6e3de';
+
+function applyTheme(type){const t=THEMES[type]||THEMES.gift;const r=document.documentElement.style;
+  r.setProperty('--accent',t.accent);r.setProperty('--accent-soft',t.soft);
+  const ic=document.querySelector('.appicon');if(ic)ic.innerHTML=t.emoji;
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',t.accent);}
+function resetTheme(){const r=document.documentElement.style;
+  r.setProperty('--accent',DEFAULT_ACCENT);r.setProperty('--accent-soft',DEFAULT_SOFT);
+  const ic=document.querySelector('.appicon');if(ic)ic.innerHTML='&#127991;';}
+
+/* ---------- App icon + install manifest ---------- */
+function roundRect(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);
+  x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
+function drawHeart(x,cx,cy,w){x.beginPath();const top=cy-w*0.28;
+  x.moveTo(cx,cy+w*0.42);
+  x.bezierCurveTo(cx-w*0.62,cy-w*0.02, cx-w*0.52,top-w*0.3, cx,top+w*0.08);
+  x.bezierCurveTo(cx+w*0.52,top-w*0.3, cx+w*0.62,cy-w*0.02, cx,cy+w*0.42);
+  x.closePath();x.fill();}
+function drawIcon(size){const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,size,size);g.addColorStop(0,'#e68a6f');g.addColorStop(1,'#c75b4a');
+  x.fillStyle=g;roundRect(x,0,0,size,size,size*0.22);x.fill();
+  x.fillStyle='#fff';drawHeart(x,size/2,size*0.52,size*0.44);
+  return c.toDataURL('image/png');}
+function setupPWA(){try{
+  const i192=drawIcon(192),i512=drawIcon(512);
+  const ai=document.getElementById('appleIcon');ai.setAttribute('href',i192);ai.setAttribute('sizes','180x180');
+  const m={name:'Tap-to-Memory',short_name:'Memories',start_url:location.pathname||'/',scope:'./',
+    display:'standalone',orientation:'portrait',background_color:'#fcf8f3',theme_color:'#c75b4a',
+    icons:[{src:i192,sizes:'192x192',type:'image/png',purpose:'any'},
+           {src:i512,sizes:'512x512',type:'image/png',purpose:'any'},
+           {src:i512,sizes:'512x512',type:'image/png',purpose:'maskable'}]};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'}));
+  document.getElementById('manifest').setAttribute('href',url);
+}catch(e){}}
+setupPWA();
+
+function params(){return new URLSearchParams(location.search);}
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function go(q){history.pushState({},'',location.pathname+(q?('?'+q):''));route();}
+function mediaTag(m){const u=esc(m.url);return m.kind==='video'?`<video src="${u}" controls playsinline></video>`:`<img src="${u}" alt="">`;}
+function galleryHtml(items){return items.length?`<div class="gallery ${items.length===1?'one':''}">`+items.map(mediaTag).join('')+`</div>`:'';}
+function telHref(p){return 'tel:'+String(p||'').replace(/[^0-9+]/g,'');}
+function safeUrl(u){u=String(u||'').trim();if(!u)return '';return /^https?:\/\//i.test(u)?u:'https://'+u;}
+function newTagId(){return 'm'+Date.now().toString(36).slice(-5)+Math.random().toString(36).slice(2,6);}
+
+function installHint(){
+  if(standalone||localStorage.getItem('tm_hide_install')==='1')return '';
+  return `<div class="installhint" id="ihint"><span class="ii">&#128241;</span>
+    <span><b>Use it like an app:</b> open this link in your phone's browser, then
+    <b>Share / &#8942; menu &rarr; Add to Home Screen</b>.</span>
+    <a class="dismiss" onclick="localStorage.setItem('tm_hide_install','1');document.getElementById('ihint').remove();">Got it</a></div>`;
+}
+
+/* ---------- Supabase data layer ---------- */
+function configured(){return !/YOUR_/.test(SUPABASE_URL)&&!/YOUR_/.test(SUPABASE_ANON_KEY);}
+async function getPage(tag){
+  const {data,error}=await sb.from('pages').select('*').eq('tag',tag).maybeSingle();
+  if(error) throw error; return data;
+}
+async function savePage(tag,type,content){
+  const row={tag,type,data:content,updated_at:new Date().toISOString(),owner_id:userId};
+  const {error}=await sb.from('pages').upsert(row);
+  if(error) throw error;
+}
+async function listMyPages(){
+  const {data,error}=await sb.from('pages').select('tag,type,data,updated_at').eq('owner_id',userId).order('updated_at',{ascending:false}).limit(200);
+  if(error) throw error; return data||[];
+}
+async function uploadMedia(file){
+  const ext=(file.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const path=(userId||'anon')+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
+  const {error}=await sb.storage.from('media').upload(path,file,{cacheControl:'3600',upsert:false});
+  if(error) throw error;
+  return sb.storage.from('media').getPublicUrl(path).data.publicUrl;
+}
+
+async function init(){
+  if(!configured()){app.innerHTML=setupNeeded();return;}
+  try{sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);}catch(e){app.innerHTML=setupNeeded();return;}
+  try{const {data}=await sb.auth.getSession();session=data.session;canWrite=!!session;userId=session&&session.user?session.user.id:null;}catch(e){}
+  sb.auth.onAuthStateChange((_e,s)=>{session=s;canWrite=!!s;userId=s&&s.user?s.user.id:null;route();});
+  route();
+}
+function setupNeeded(){return `<div class="card"><h2>Almost ready</h2>
+  <p class="muted">This app needs its Supabase keys in the CONFIG section of index.html.</p></div>`;}
+
+window.addEventListener('popstate',route);
+function route(){const p=params();
+  const hl=document.getElementById('homeLink');
+  if(hl){hl.style.display=canWrite?'inline':'none';hl.onclick=()=>go('setup=1');}
+  if(p.get('tag'))return viewTag(p.get('tag'),p.has('pv'));
+  if(p.has('signup'))return authView('signup');
+  if(p.has('login'))return authView('login');
+  if(p.has('setup'))return setupList();
+  return home();
+}
+
+function home(){resetTheme();app.innerHTML=`
+  ${installHint()}
+  <div class="hero"><div class="emoji">&#10024;</div><h1>Tap-to-Memory</h1>
+    <p class="muted">Make a keychain that opens your photos, video, voice and a message when someone taps it &mdash; a gift, a pet tag, a safety ID, a card, or your socials.</p></div>
+  ${canWrite
+    ?`<a class="btn full" onclick="go('setup=1')">My keychains</a>
+      <div class="foot"><a class="link" onclick="sb.auth.signOut().then(()=>go(''))">Log out</a></div>`
+    :`<div class="card" style="text-align:center">
+        <p>Got a keychain, or want to make one?</p>
+        <a class="btn full" onclick="go('signup=1')">Create free account</a>
+        <div style="margin-top:10px" class="muted">Already have one? <a class="link" onclick="go('login=1')">Log in</a></div>
+      </div>`}`;}
+
+function authView(mode){resetTheme();
+  const signup=mode==='signup';
+  app.innerHTML=`
+  <div class="card"><h2>${signup?'Create your account':'Log in'}</h2>
+    <p class="muted">${signup?'Free. You can make and manage your own keychains.':'Welcome back.'}</p>
+    <div class="field"><label class="fld">Email</label><input id="email" type="email" autocapitalize="off" autocomplete="email"></div>
+    <div class="field"><label class="fld">Password${signup?' (min 6 characters)':''}</label><input id="pass" type="password" autocomplete="${signup?'new-password':'current-password'}"></div>
+    <button class="btn full" id="goBtn">${signup?'Create account':'Log in'}</button>
+    <div class="err" id="autherr"></div>
+    <div class="ok" id="authok"></div>
+    <div class="foot">${signup
+      ?`Already have an account? <a class="link" onclick="go('login=1')">Log in</a>`
+      :`New here? <a class="link" onclick="go('signup=1')">Create account</a>`}
+      &middot; <a class="link" onclick="go('')">Home</a></div></div>`;
+  document.getElementById('goBtn').onclick=async()=>{
+    const err=document.getElementById('autherr');const ok=document.getElementById('authok');err.textContent='';ok.textContent='';
+    const email=document.getElementById('email').value.trim();
+    const password=document.getElementById('pass').value;
+    if(!email||!password){err.textContent='Enter email and password.';return;}
+    try{
+      if(signup){
+        const {data,error}=await sb.auth.signUp({email,password});
+        if(error){err.textContent=error.message;return;}
+        if(data.session){go('setup=1');}
+        else{ // email confirmation is on
+          ok.textContent='Account made. Please check your email to confirm, then log in.';
+        }
+      }else{
+        const {error}=await sb.auth.signInWithPassword({email,password});
+        if(error){err.textContent=error.message;return;}
+        go('setup=1');
+      }
+    }catch(e){err.textContent='Something went wrong. Try again.';}
+  };
+}
+
+/* ---------- Customer views per type ---------- */
+function renderCustomer(type,d,items){
+  const gal=galleryHtml(items);
+  const voice=d.voice?`<div class="voicebox"><audio controls src="${esc(d.voice)}"></audio></div>`:'';
+  const msg=d.message?`<div class="msg">${esc(d.message)}</div>`:'';
+  if(type==='pet'){
+    return `<div class="hero"><div class="emoji">&#128062;</div><h1>${esc(d.title||'This pet')}</h1>
+      <p class="muted">If found, please help me get home &#128154;</p></div>
+      ${gal}
+      ${d.phone?`<a class="btn full" href="${telHref(d.phone)}">&#128222; Call my owner</a>`:''}
+      ${d.reward?`<div class="msg" style="text-align:center">${esc(d.reward)}</div>`:''}
+      ${msg}`;
+  }
+  if(type==='safety'){
+    const rows=[];
+    if(d.blood)rows.push(`<div class="inforow"><span class="k">Blood group</span><span class="v">${esc(d.blood)}</span></div>`);
+    if(d.address)rows.push(`<div class="inforow"><span class="k">Address</span><span class="v">${esc(d.address)}</span></div>`);
+    return `<div class="hero"><div class="emoji">&#128680;</div><h1>${esc(d.title||'ID tag')}</h1>
+      <p class="muted">Emergency &amp; ID information</p></div>
+      ${d.phone?`<a class="btn full" href="${telHref(d.phone)}">&#128222; Call emergency contact</a>`:''}
+      ${d.phone2?`<a class="btn full ghost" href="${telHref(d.phone2)}">&#128222; Call second contact</a>`:''}
+      ${rows.length?`<div class="card" style="margin-top:14px">${rows.join('')}</div>`:''}
+      ${msg}${gal}`;
+  }
+  if(type==='card'){
+    const url=safeUrl(d.website);
+    return `<div class="hero"><div class="emoji">&#128188;</div><h1>${esc(d.title||'My card')}</h1>
+      ${d.tagline?`<p class="muted">${esc(d.tagline)}</p>`:''}</div>
+      ${gal}
+      ${d.phone?`<a class="btn full" href="${telHref(d.phone)}">&#128222; Call</a>`:''}
+      ${url?`<a class="btn full ghost" href="${esc(url)}" target="_blank" rel="noopener">&#127760; Visit website</a>`:''}
+      ${d.upi?`<div class="card" style="text-align:center;margin-top:14px"><div class="muted" style="font-size:13px">Pay via UPI</div><div style="font-weight:700;font-size:17px">${esc(d.upi)}</div></div>`:''}
+      ${msg}`;
+  }
+  if(type==='social'){
+    const igh=String(d.instagram||'').replace(/^@/,'');
+    const ig=d.instagram?(/^https?:/i.test(d.instagram)?d.instagram:'https://instagram.com/'+encodeURIComponent(igh)):'';
+    const yth=String(d.youtube||'').replace(/^@/,'');
+    const yt=d.youtube?(/^https?:/i.test(d.youtube)?d.youtube:'https://youtube.com/@'+encodeURIComponent(yth)):'';
+    const sch=String(d.snapchat||'').replace(/^@/,'');
+    const sc=d.snapchat?(/^https?:/i.test(d.snapchat)?d.snapchat:'https://snapchat.com/add/'+encodeURIComponent(sch)):'';
+    const web=safeUrl(d.website);
+    return `<div class="hero"><div class="emoji">&#128279;</div><h1>${esc(d.title||'My socials')}</h1>
+      ${d.message?`<p class="muted">${esc(d.message)}</p>`:''}</div>
+      ${gal}
+      ${ig?`<a class="btn full" href="${esc(ig)}" target="_blank" rel="noopener">&#128247; Instagram</a>`:''}
+      ${yt?`<a class="btn full ghost" href="${esc(yt)}" target="_blank" rel="noopener">&#9654; YouTube</a>`:''}
+      ${sc?`<a class="btn full ghost" href="${esc(sc)}" target="_blank" rel="noopener">&#128123; Snapchat</a>`:''}
+      ${web?`<a class="btn full ghost" href="${esc(web)}" target="_blank" rel="noopener">&#127760; More</a>`:''}`;
+  }
+  return `<div class="hero"><div class="emoji">&#128157;</div><h1>${esc(d.title||'A memory for you')}</h1></div>
+    ${gal}${voice}${msg}`;
+}
+
+async function viewTag(tag,forceCustomer){
+  app.innerHTML=`<div class="loader">Opening&#8230;</div>`;
+  let page;try{page=await getPage(tag);}catch(e){app.innerHTML=notReady();return;}
+  const exists=!!page;const d=exists?(page.data||{}):{};
+  const urlType=params().get('type');
+  const type=(THEMES[urlType]?urlType:null)||(exists&&THEMES[page.type]?page.type:null)||'gift';
+  applyTheme(type);
+  const items=Array.isArray(d.items)?d.items:[];
+  const mine = canWrite && (!exists || (page.owner_id && page.owner_id===userId));
+  const customerView=exists?renderCustomer(type,d,items)
+   :`<div class="hero"><div class="emoji">&#127873;</div><h1>Nothing here yet</h1>
+     <p class="muted">This keychain has no content yet.</p></div>`;
+
+  if(mine && !forceCustomer){
+    const T=THEMES[type];
+    const switcher=`<div class="seg">`+TYPE_ORDER.map(k=>
+      `<button class="${k===type?'on':''}" onclick="go('tag=${encodeURIComponent(tag)}&type=${k}')"><span class="e">${THEMES[k].emoji}</span>${THEMES[k].name}</button>`).join('')+`</div>
+      <div class="segnote">Pick what this keychain is for &mdash; the page changes to match. (Switching clears unsaved edits.)</div>`;
+    const mediaBlock=T.media?`
+        <div class="field"><label class="fld">Photos &amp; videos</label>
+          <div class="thumbrow" id="thumbs"></div>
+          <div class="uploadbtns">
+            <label class="btn ghost sm">&#65291; Photo<input type="file" id="filePhoto" accept="image/*" multiple></label>
+            <label class="btn ghost sm">&#65291; Video<input type="file" id="fileVideo" accept="video/*"></label>
+          </div><div class="err" id="uperr"></div>
+        </div>`:'';
+    const voiceBlock=T.voice?`
+        <div class="field"><label class="fld">Voice note</label>
+          <div id="voiceArea"></div>
+          <div class="uploadbtns">
+            <button class="btn ghost sm" id="recBtn">&#9679; Record</button>
+            <label class="btn ghost sm">Upload audio<input type="file" id="fileVoice" accept="audio/*"></label>
+          </div><div class="err" id="voerr"></div>
+        </div>`:'';
+    app.innerHTML=`
+      <div class="ownerbar">Editing &mdash; ${T.name} &middot; <a class="link" onclick="go('tag=${encodeURIComponent(tag)}&type=${type}&pv=1')">preview</a></div>
+      <div id="viewbox">${customerView}</div>
+      <div class="card">
+        <h3>Set up this keychain</h3>
+        ${switcher}
+        <div class="notice" style="margin-bottom:14px">&#128274; Please don't add sensitive information (passwords, bank, card or ID/Aadhaar numbers). Keep it to photos, videos, voice and messages.</div>
+        <div class="field"><label class="fld">${T.titleLabel}</label>
+          <input id="title" value="${esc(d.title||'')}" placeholder="${T.titlePh}"></div>
+        ${T.edit.map(f=>{const v=esc(d[f.key]||'');
+          return f.el==='textarea'
+            ?`<div class="field"><label class="fld">${f.label}</label><textarea id="f_${f.key}" placeholder="${f.ph}">${v}</textarea></div>`
+            :`<div class="field"><label class="fld">${f.label}</label><input id="f_${f.key}" type="${f.el}" value="${v}" placeholder="${f.ph}"></div>`;
+        }).join('')}
+        ${mediaBlock}
+        ${voiceBlock}
+        <button class="btn full" id="saveBtn">Save</button>
+        <div class="err" id="saveerr"></div>
+      </div>
+      <div class="card"><h3>Link for the NFC chip</h3>
+        <p class="muted">Write this exact link onto the chip with NFC Tools:</p>
+        <div class="linkbox">${location.origin}${location.pathname}?tag=${encodeURIComponent(tag)}</div></div>
+      <div class="foot"><a class="link" onclick="go('setup=1')">&larr; My keychains</a></div>`;
+    wireEditor(tag,type,items.slice(),d.voice||null);
+  } else {
+    app.innerHTML=(canWrite?`<div class="ownerbar">This keychain belongs to someone else &mdash; view only</div>`:'')
+      +customerView+`<div class="foot">Made with Tap-to-Memory</div>`;
+  }
+}
+function notReady(){return `<div class="hero"><div class="emoji">&#9203;</div><h1>Just a moment</h1>
+  <p class="muted">Can't be reached right now. Check your connection and tap again.</p></div>`;}
+
+function wireEditor(tag,type,items,voice){
+  const T=THEMES[type];
+  if(T.media){
+    const thumbsEl=document.getElementById('thumbs');
+    function thumbs(){thumbsEl.innerHTML=items.map((m,i)=>`<div class="t">${mediaTag(m)}<button class="x" data-i="${i}">&times;</button></div>`).join('');
+      thumbsEl.querySelectorAll('.x').forEach(b=>b.onclick=()=>{items.splice(+b.dataset.i,1);thumbs();});}
+    thumbs();
+    const uperr=document.getElementById('uperr');
+    async function handle(files,kind){uperr.textContent='';
+      for(const f of files){
+        if(f.size>45*1024*1024){uperr.textContent=f.name+' is too big (max 45MB).';continue;}
+        try{uperr.textContent='Uploading…';const url=await uploadMedia(f);items.push({url,kind});thumbs();uperr.textContent='';}
+        catch(e){uperr.textContent='Upload failed: '+(e.message||'try a smaller file');}
+      }}
+    document.getElementById('filePhoto').onchange=e=>{handle(Array.from(e.target.files||[]),'photo');e.target.value='';};
+    document.getElementById('fileVideo').onchange=e=>{handle(Array.from(e.target.files||[]),'video');e.target.value='';};
+  }
+
+  if(T.voice){
+    const voiceArea=document.getElementById('voiceArea');
+    const voerr=document.getElementById('voerr');
+    function showVoice(){voiceArea.innerHTML=voice?`<div class="voicenote"><audio controls src="${esc(voice)}"></audio><button class="btn ghost sm" id="rmVoice">Remove</button></div>`:'';
+      if(voice){document.getElementById('rmVoice').onclick=()=>{voice=null;showVoice();};}}
+    showVoice();
+    async function setVoiceFromBlob(blob){
+      if(blob.size>45*1024*1024){voerr.textContent='Voice note too big (max 45MB).';return;}
+      try{voerr.textContent='Saving voice…';const f=new File([blob],'voice.webm',{type:blob.type||'audio/webm'});
+        voice=await uploadMedia(f);voerr.textContent='';showVoice();}
+      catch(e){voerr.textContent='Could not save voice.';}}
+    document.getElementById('fileVoice').onchange=async e=>{const f=(e.target.files||[])[0];e.target.value='';if(f)await setVoiceFromBlob(f);};
+    let rec=null,chunks=[],stream=null,recording=false;
+    const recBtn=document.getElementById('recBtn');
+    recBtn.onclick=async()=>{voerr.textContent='';
+      if(recording){rec.stop();return;}
+      try{stream=await navigator.mediaDevices.getUserMedia({audio:true});}
+      catch(e){voerr.textContent='Microphone not available. Upload audio instead.';return;}
+      chunks=[];rec=new MediaRecorder(stream);
+      rec.ondataavailable=ev=>{if(ev.data.size)chunks.push(ev.data);};
+      rec.onstop=async()=>{recording=false;recBtn.innerHTML='&#9679; Record';
+        stream.getTracks().forEach(t=>t.stop());
+        const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});await setVoiceFromBlob(blob);};
+      rec.start();recording=true;recBtn.innerHTML='&#9632; Stop';
+      setTimeout(()=>{if(recording)rec.stop();},120000);
+    };
+  }
+
+  function val(id){const e=document.getElementById(id);return e?e.value.trim():'';}
+  document.getElementById('saveBtn').onclick=async()=>{
+    const err=document.getElementById('saveerr');err.textContent='';
+    const content={title:val('title'),items,voice:(T.voice?voice:null)||null};
+    T.edit.forEach(f=>content[f.key]=val('f_'+f.key));
+    const hasField=T.edit.some(f=>content[f.key]);
+    if(!content.title&&!hasField&&items.length===0&&!content.voice){err.textContent='Add a title or some details first.';return;}
+    try{await savePage(tag,type,content);go('tag='+encodeURIComponent(tag)+'&type='+type);window.scrollTo(0,0);}
+    catch(e){err.textContent='Could not save: '+(e.message||'try again');}
+  };
+}
+
+async function setupList(){
+  resetTheme();
+  if(!canWrite){return authView('login');}
+  app.innerHTML=`<div class="loader">Loading your keychains…</div>`;
+  let list=[];try{list=await listMyPages();}catch(e){}
+  app.innerHTML=`
+    ${installHint()}
+    <h1>My keychains</h1>
+    <p class="muted">Choose what a keychain is for, then add your details. Each one gets its own private page.</p>
+    <div class="notice" style="margin-bottom:16px">&#128274; For your safety, don't add passwords, bank, card or ID numbers. This is for photos, videos, voice and messages.</div>
+    <div class="card">
+      <label class="fld">Make a new keychain &mdash; what's it for?</label>
+      <div class="seg" id="typeSeg">`+TYPE_ORDER.map((k,i)=>
+        `<button data-k="${k}" class="${i===0?'on':''}"><span class="e">${THEMES[k].emoji}</span>${THEMES[k].name}</button>`).join('')+`</div>
+      <button class="btn full" id="createBtn" style="margin-top:12px">Create &amp; add details</button>
+    </div>
+    ${list.length?`<div class="card"><h3>Your keychains (${list.length})</h3><div class="taglist">`+
+      list.map(t=>{const th=THEMES[t.type]||THEMES.gift;const title=(t.data&&t.data.title)||'untitled';
+        return `<a onclick="go('tag=${encodeURIComponent(t.tag)}&type=${t.type||'gift'}')"><span>${th.emoji} <span class="muted">${esc(title)}</span></span><span class="pill">edit</span></a>`;}).join('')+`</div></div>`
+     :'<div class="notice">No keychains yet. Make your first one above.</div>'}
+    <div class="foot"><a class="link" onclick="sb.auth.signOut().then(()=>go(''))">Log out</a></div>`;
+  let newType='gift';
+  document.querySelectorAll('#typeSeg button').forEach(b=>b.onclick=()=>{newType=b.dataset.k;
+    document.querySelectorAll('#typeSeg button').forEach(x=>x.classList.toggle('on',x===b));});
+  document.getElementById('createBtn').onclick=()=>{go('tag='+newTagId()+'&type='+newType);};
+}
+init();
+</script>
+</body>
+</html>
