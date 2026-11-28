@@ -124,13 +124,13 @@ const THEMES={
     edit:[{key:'message',label:'Message',ph:'Write a note, a memory&#8230;',el:'textarea'}]},
   pet:{name:'Pet Tag',emoji:'&#128062;',accent:'#2f7d5f',soft:'#dbeee4',
     titleLabel:"Pet's name",titlePh:'Bruno',
-    media:true,voice:false,
+    media:true,voice:true,
     edit:[{key:'phone',label:"Owner's phone",ph:'+91&#8230;',el:'tel'},
           {key:'reward',label:'Reward note (optional)',ph:'Reward if returned &#128591;',el:'text'},
           {key:'message',label:'Note (optional)',ph:'Friendly, needs medicine at 6pm&#8230;',el:'textarea'}]},
   safety:{name:'Safety ID',emoji:'&#128680;',accent:'#d1495b',soft:'#f7dde1',
     titleLabel:'Name',titlePh:'Ramesh Patel',
-    media:true,voice:false,
+    media:true,voice:true,
     edit:[{key:'phone',label:'Emergency contact',ph:'+91&#8230;',el:'tel'},
           {key:'phone2',label:'Second contact (optional)',ph:'+91&#8230;',el:'tel'},
           {key:'blood',label:'Blood group (optional)',ph:'O+',el:'text'},
@@ -214,6 +214,17 @@ async function getPage(tag){
 async function savePage(tag,type,content){
   const row={tag,type,data:content,updated_at:new Date().toISOString(),owner_id:userId};
   const {error}=await sb.from('pages').upsert(row);
+  if(error) throw error;
+}
+async function deletePage(tag,d){
+  try{
+    const urls=[];
+    (Array.isArray(d.items)?d.items:[]).forEach(m=>{if(m&&m.url)urls.push(m.url);});
+    if(d.voice)urls.push(d.voice);
+    const paths=urls.map(u=>{const i=String(u).indexOf('/media/');return i>=0?decodeURIComponent(String(u).slice(i+7)):null;}).filter(Boolean);
+    if(paths.length)await sb.storage.from('media').remove(paths);
+  }catch(e){}
+  const {error}=await sb.from('pages').delete().eq('tag',tag);
   if(error) throw error;
 }
 async function listMyPages(){
@@ -309,6 +320,7 @@ function renderCustomer(type,d,items){
       ${gal}
       ${d.phone?`<a class="btn full" href="${telHref(d.phone)}">&#128222; Call my owner</a>`:''}
       ${d.reward?`<div class="msg" style="text-align:center">${esc(d.reward)}</div>`:''}
+      ${voice}
       ${msg}`;
   }
   if(type==='safety'){
@@ -320,7 +332,7 @@ function renderCustomer(type,d,items){
       ${d.phone?`<a class="btn full" href="${telHref(d.phone)}">&#128222; Call emergency contact</a>`:''}
       ${d.phone2?`<a class="btn full ghost" href="${telHref(d.phone2)}">&#128222; Call second contact</a>`:''}
       ${rows.length?`<div class="card" style="margin-top:14px">${rows.join('')}</div>`:''}
-      ${msg}${gal}`;
+      ${msg}${voice}${gal}`;
   }
   if(type==='card'){
     const url=safeUrl(d.website);
@@ -410,6 +422,10 @@ async function viewTag(tag,forceCustomer){
       <div class="card"><h3>Link for the NFC chip</h3>
         <p class="muted">Write this exact link onto the chip with NFC Tools:</p>
         <div class="linkbox">${location.origin}${location.pathname}?tag=${encodeURIComponent(tag)}</div></div>
+      <div class="card"><h3>Delete keychain</h3>
+        <p class="muted" style="margin-bottom:12px">Removes this page and all its photos, video, voice and message everywhere. This can't be undone.</p>
+        <button class="btn full" id="delBtn" style="background:#b23b3b">Delete this keychain</button>
+        <div id="delConfirm"></div></div>
       <div class="foot"><a class="link" onclick="go('setup=1')">&larr; My keychains</a></div>`;
     wireEditor(tag,type,items.slice(),d.voice||null);
   } else if(!exists && !canWrite){
@@ -481,6 +497,20 @@ function wireEditor(tag,type,items,voice){
     try{await savePage(tag,type,content);go('tag='+encodeURIComponent(tag)+'&type='+type);window.scrollTo(0,0);}
     catch(e){err.textContent='Could not save: '+(e.message||'try again');}
   };
+
+  const delBtn=document.getElementById('delBtn');
+  if(delBtn){delBtn.onclick=()=>{
+    const dc=document.getElementById('delConfirm');
+    dc.innerHTML=`<p class="err" style="margin-top:12px">Delete permanently? Everything on this keychain will be gone.</p>
+      <button class="btn full" id="delYes" style="background:#b23b3b">Yes, delete everything</button>
+      <button class="btn ghost full" id="delNo">Cancel</button>`;
+    document.getElementById('delNo').onclick=()=>{dc.innerHTML='';};
+    document.getElementById('delYes').onclick=async()=>{
+      document.getElementById('delYes').textContent='Deleting…';
+      try{await deletePage(tag,{items,voice});go('setup=1');}
+      catch(e){dc.innerHTML='<div class="err">Could not delete. Try again.</div>';}
+    };
+  };}
 }
 
 async function setupList(){
