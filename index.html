@@ -112,7 +112,7 @@
 <div class="wrap" id="app"><div class="loader">Loading&#8230;</div></div>
 <script>
 const app=document.getElementById('app');
-let sb=null, session=null, canWrite=false, userId=null;
+let sb=null, session=null, canWrite=false, userId=null, pendingSetupTag=null;
 const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone===true;
 if(standalone) document.body.classList.add('standalone');
 
@@ -193,6 +193,8 @@ setupPWA();
 function params(){return new URLSearchParams(location.search);}
 function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function go(q){history.pushState({},'',location.pathname+(q?('?'+q):''));route();}
+function claimTag(tag,mode){pendingSetupTag=tag;go(mode+'=1');}
+function afterAuth(){if(pendingSetupTag){const t=pendingSetupTag;pendingSetupTag=null;go('tag='+encodeURIComponent(t));}else go('setup=1');}
 function mediaTag(m){const u=esc(m.url);return m.kind==='video'?`<video src="${u}" controls playsinline></video>`:`<img src="${u}" alt="">`;}
 function galleryHtml(items){return items.length?`<div class="gallery ${items.length===1?'one':''}">`+items.map(mediaTag).join('')+`</div>`:'';}
 function telHref(p){return 'tel:'+String(p||'').replace(/[^0-9+]/g,'');}
@@ -287,14 +289,14 @@ function authView(mode){resetTheme();
       if(signup){
         const {data,error}=await sb.auth.signUp({email,password});
         if(error){err.textContent=error.message;return;}
-        if(data.session){go('setup=1');}
+        if(data.session){afterAuth();}
         else{ // email confirmation is on
           ok.textContent='Account made. Please check your email to confirm, then log in.';
         }
       }else{
         const {error}=await sb.auth.signInWithPassword({email,password});
         if(error){err.textContent=error.message;return;}
-        go('setup=1');
+        afterAuth();
       }
     }catch(e){err.textContent='Something went wrong. Try again.';}
   };
@@ -412,6 +414,11 @@ async function viewTag(tag,forceCustomer){
         <div class="linkbox">${location.origin}${location.pathname}?tag=${encodeURIComponent(tag)}</div></div>
       <div class="foot"><a class="link" onclick="go('setup=1')">&larr; My keychains</a></div>`;
     wireEditor(tag,type,items.slice(),d.voice||null);
+  } else if(!exists && !canWrite){
+    app.innerHTML=`<div class="hero"><div class="emoji">&#10024;</div><h1>Set up this keychain</h1>
+      <p class="muted">This keychain is new and ready. Create a free account to add your photos, video, voice and a message &mdash; only you will be able to edit it.</p></div>
+      <a class="btn full" onclick="claimTag('${esc(tag)}','signup')">Create free account &amp; set it up</a>
+      <div class="foot">Already have an account? <a class="link" onclick="claimTag('${esc(tag)}','login')">Log in</a></div>`;
   } else {
     app.innerHTML=(canWrite?`<div class="ownerbar">This keychain belongs to someone else &mdash; view only</div>`:'')
       +customerView+`<div class="foot">Made with Tap-to-Memory</div>`;
