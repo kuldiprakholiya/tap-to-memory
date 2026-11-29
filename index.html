@@ -158,14 +158,14 @@ const THEMES={
     edit:[{key:'phone',label:"Owner's phone",ph:'+91&#8230;',el:'tel'},
           {key:'reward',label:'Reward note (optional)',ph:'Reward if returned &#128591;',el:'text'},
           {key:'message',label:'Note (optional)',ph:'Friendly, needs medicine at 6pm&#8230;',el:'textarea'}]},
-  safety:{name:'Safety ID',emoji:'&#128680;',accent:'#d1495b',soft:'#f7dde1',
-    titleLabel:'Name',titlePh:'Ramesh Patel',
+  safety:{name:'Lost &amp; Found',emoji:'&#129523;',accent:'#e8590c',soft:'#ffe3cc',
+    titleLabel:'What is this? (item)',titlePh:'Blue Samsonite suitcase',
     media:true,voice:true,
-    edit:[{key:'phone',label:'Emergency contact',ph:'+91&#8230;',el:'tel'},
-          {key:'phone2',label:'Second contact (optional)',ph:'+91&#8230;',el:'tel'},
-          {key:'blood',label:'Blood group (optional)',ph:'O+',el:'text'},
-          {key:'address',label:'Address (optional)',ph:'House, area, city',el:'textarea'},
-          {key:'message',label:'Medical note (optional)',ph:'Diabetic, allergic to&#8230;',el:'textarea'}]},
+    edit:[{key:'phone',label:'Your contact number',ph:'+91&#8230;',el:'tel'},
+          {key:'phone2',label:'Second number (optional)',ph:'+91&#8230;',el:'tel'},
+          {key:'reward',label:'Reward note (optional)',ph:'Reward if returned &#128591;',el:'text'},
+          {key:'address',label:'Return address (optional)',ph:'House, area, city',el:'textarea'},
+          {key:'message',label:'Note (optional)',ph:'If found, please call me. Thank you!',el:'textarea'}]},
   card:{name:'Digital Card',emoji:'&#128188;',accent:'#3a5a9b',soft:'#dde6f5',
     titleLabel:'Name / shop',titlePh:'Kuldip &middot; GharEase',
     media:true,voice:false,
@@ -189,7 +189,7 @@ const UI={
   neutral:{bg:'#fcf8f3',card:'#ffffff',ink:'#2a2420',muted:'#8a7f76',accent:'#c75b4a',soft:'#f6e3de',line:'#ece3da',btnink:'#ffffff',bar:'rgba(252,248,243,.88)',input:'#ffffff'},
   gift:{bg:'#fff6f1',card:'#ffffff',ink:'#3a2630',muted:'#9c7d88',accent:'#d6336c',soft:'#ffe1ec',line:'#f4dde5',btnink:'#ffffff',bar:'rgba(255,246,241,.9)',input:'#ffffff'},
   pet:{bg:'#eefaf2',card:'#ffffff',ink:'#173525',muted:'#6f9683',accent:'#0b7a4b',soft:'#d4f1e1',line:'#d2ebdc',btnink:'#ffffff',bar:'rgba(238,250,242,.9)',input:'#ffffff'},
-  safety:{bg:'#f6f7f9',card:'#ffffff',ink:'#1b1b22',muted:'#7a7a86',accent:'#d1495b',soft:'#fde1e5',line:'#e9e9f0',btnink:'#ffffff',bar:'rgba(255,255,255,.92)',input:'#ffffff'},
+  safety:{bg:'#fff8f2',card:'#ffffff',ink:'#3a2a1e',muted:'#9a8574',accent:'#e8590c',soft:'#ffe3cc',line:'#f5e2d2',btnink:'#ffffff',bar:'rgba(255,248,242,.9)',input:'#ffffff'},
   card:{bg:'#0d0f14',card:'#161a22',ink:'#eef1f6',muted:'#9aa3b2',accent:'#2b6cff',soft:'#1b2740',line:'#232a36',btnink:'#ffffff',bar:'rgba(13,15,20,.85)',input:'#111622',dark:true},
   social:{bg:'#2b0f54',card:'rgba(255,255,255,.12)',ink:'#ffffff',muted:'rgba(255,255,255,.72)',accent:'#ffffff',soft:'rgba(255,255,255,.18)',line:'rgba(255,255,255,.24)',btnink:'#6d28d9',bar:'rgba(43,15,84,.55)',input:'rgba(255,255,255,.14)',glass:true,bgimg:'radial-gradient(130% 130% at 12% 0%,#8b5cf6 0%,#5b21b6 42%,#2b0f54 100%)'}
 };
@@ -307,7 +307,7 @@ function route(){const p=params();
 function home(){resetTheme();app.innerHTML=`
   ${installHint()}
   <div class="hero"><div class="emoji">&#10024;</div><h1>Tap-to-Memory</h1>
-    <p class="muted">Make a keychain that opens your photos, video, voice and a message when someone taps it &mdash; a gift, a pet tag, a safety ID, a card, or your socials.</p></div>
+    <p class="muted">Make a keychain that opens your photos, video, voice and a message when someone taps it &mdash; a gift, a pet tag, a lost &amp; found tag, a card, or your socials.</p></div>
   ${canWrite
     ?`<a class="btn full" onclick="go('setup=1')">My keychains</a>
       <div class="foot"><a class="link" onclick="sb.auth.signOut().then(()=>go(''))">Log out</a></div>`
@@ -369,12 +369,12 @@ function renderCustomer(type,d,items){
   }
   if(type==='safety'){
     const rows=[];
-    if(d.blood)rows.push(`<div class="inforow"><span class="k">Blood group</span><span class="v">${esc(d.blood)}</span></div>`);
-    if(d.address)rows.push(`<div class="inforow"><span class="k">Address</span><span class="v">${esc(d.address)}</span></div>`);
-    return `<div class="hero"><div class="emoji">&#128680;</div><h1>${esc(d.title||'ID tag')}</h1>
-      <p class="muted">Emergency &amp; ID information</p></div>
-      ${d.phone?`<a class="btn full" href="${telHref(d.phone)}">&#128222; Call emergency contact</a>`:''}
-      ${d.phone2?`<a class="btn full ghost" href="${telHref(d.phone2)}">&#128222; Call second contact</a>`:''}
+    if(d.address)rows.push(`<div class="inforow"><span class="k">Return address</span><span class="v">${esc(d.address)}</span></div>`);
+    return `<div class="hero"><div class="emoji">&#129523;</div><h1>${esc(d.title||'Lost item')}</h1>
+      <p class="muted">Found this? Please help return it to its owner &#128591;</p></div>
+      ${d.reward?`<div class="msg" style="text-align:center">${esc(d.reward)}</div>`:''}
+      ${d.phone?`<a class="btn full" href="${telHref(d.phone)}">&#128222; Call the owner</a>`:''}
+      ${d.phone2?`<a class="btn full ghost" href="${telHref(d.phone2)}">&#128222; Call second number</a>`:''}
       ${rows.length?`<div class="card" style="margin-top:14px">${rows.join('')}</div>`:''}
       ${msg}${voice}${gal}`;
   }
@@ -418,14 +418,19 @@ async function viewTag(tag,forceCustomer){
   const items=Array.isArray(d.items)?d.items:[];
   const mine = canWrite && (!exists || (page.owner_id && page.owner_id===userId));
   const customerView=exists?renderCustomer(type,d,items)
-   :`<div class="hero"><div class="emoji">&#127873;</div><h1>Nothing here yet</h1>
-     <p class="muted">This keychain has no content yet.</p></div>`;
+   :`<div class="hero"><div class="emoji">${THEMES[type].emoji}</div><h1>Nothing here yet</h1>
+     <p class="muted">Add your details below &mdash; they'll show up here.</p></div>`;
 
   if(mine && !forceCustomer){
     const T=THEMES[type];
-    const switcher=`<div class="seg">`+TYPE_ORDER.map(k=>
-      `<button class="${k===type?'on':''}" onclick="go('tag=${encodeURIComponent(tag)}&type=${k}')"><span class="e">${THEMES[k].emoji}</span>${THEMES[k].name}</button>`).join('')+`</div>
-      <div class="segnote">Pick what this keychain is for &mdash; the page changes to match. (Switching clears unsaved edits.)</div>`;
+    const switcher=`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <span class="muted" style="font-size:14px">Type: <b style="color:var(--ink)">${T.name}</b></span>
+        <a class="link" id="chgType">Change</a></div>
+      <div id="segWrap" style="display:none">
+        <div class="seg">`+TYPE_ORDER.map(k=>
+          `<button class="${k===type?'on':''}" onclick="go('tag=${encodeURIComponent(tag)}&type=${k}')"><span class="e">${THEMES[k].emoji}</span>${THEMES[k].name}</button>`).join('')+`</div>
+        <div class="segnote">Pick what this keychain is for &mdash; the page changes to match. (Switching clears unsaved edits.)</div>
+      </div>`;
     const mediaBlock=T.media?`
         <div class="field"><label class="fld">Photos &amp; videos</label>
           <div class="thumbrow" id="thumbs"></div>
@@ -489,6 +494,9 @@ function notReady(){return `<div class="hero"><div class="emoji">&#9203;</div><h
 
 function wireEditor(tag,type,items,voice){
   const T=THEMES[type];
+  const chg=document.getElementById('chgType');
+  if(chg){chg.onclick=()=>{const sw=document.getElementById('segWrap');
+    if(sw){const open=sw.style.display!=='none';sw.style.display=open?'none':'block';chg.textContent=open?'Change':'Close';}};}
   if(T.media){
     const thumbsEl=document.getElementById('thumbs');
     function thumbs(){thumbsEl.innerHTML=items.map((m,i)=>`<div class="t">${mediaTag(m)}<button class="x" data-i="${i}">&times;</button></div>`).join('');
