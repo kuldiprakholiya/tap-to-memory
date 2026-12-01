@@ -486,7 +486,7 @@ async function viewTag(tag,forceCustomer){
       <div class="foot">Already have an account? <a class="link" onclick="claimTag('${esc(tag)}','login')">Log in</a></div>`;
   } else {
     app.innerHTML=(canWrite?`<div class="ownerbar">This keychain belongs to someone else &mdash; view only</div>`:'')
-      +customerView+`<div class="foot">Made with Tap-to-Memory</div>`;
+      +customerView+`<div class="foot">Made with Tap-to-Memory${canWrite?'':` &middot; <a class="link" onclick="claimTag('${esc(tag)}','login')">Owner? Log in</a>`}</div>`;
   }
 }
 function notReady(){return `<div class="hero"><div class="emoji">&#9203;</div><h1>Just a moment</h1>
@@ -571,14 +571,8 @@ async function setupList(){
   app.innerHTML=`
     ${installHint()}
     <h1>My keychains</h1>
-    <p class="muted">Choose what a keychain is for, then add your details. Each one gets its own private page.</p>
-    <div class="notice" style="margin-bottom:16px">&#128274; For your safety, don't add passwords, bank, card or ID numbers. This is for photos, videos, voice and messages.</div>
-    <div class="card">
-      <label class="fld">Make a new keychain &mdash; what's it for?</label>
-      <select class="sel" id="typeSel">`+TYPE_ORDER.map(k=>
-        `<option value="${k}">${THEMES[k].emoji} ${THEMES[k].name}</option>`).join('')+`</select>
-      <button class="btn full" id="createBtn" style="margin-top:12px">Create &amp; add details</button>
-    </div>
+    <p class="muted">Tap a keychain to set it up or edit it. Each one has its own private page.</p>
+    <div class="notice" style="margin-bottom:16px">&#128241; <b>To set up a keychain, tap it on your phone</b> &mdash; it opens here ready for your photos, video, voice and message. You can pick its use (gift, pet, lost &amp; found&#8230;) once it opens.</div>
     ${list.length?`<div class="card"><h3>Your keychains (${list.length})</h3><div class="taglist">`+
       list.map(t=>{const th=THEMES[t.type]||THEMES.gift;const title=(t.data&&t.data.title)||'untitled';const tp=t.type||'gift';
         return `<div class="trow">`+
@@ -586,15 +580,8 @@ async function setupList(){
           `<span class="pill" onclick="go('tag=${encodeURIComponent(t.tag)}&type=${tp}')">edit</span>`+
           `<button class="delrow" title="Delete keychain" data-tag="${esc(t.tag)}" data-title="${esc(title)}">&#128465;&#65039;</button>`+
           `</div>`;}).join('')+`</div></div>`
-     :'<div class="notice">No keychains yet. Make your first one above.</div>'}
+     :'<div class="notice">No keychains yet. Tap one of your keychains on your phone to set it up.</div>'}
     <div class="foot"><a class="link" onclick="sb.auth.signOut().then(()=>go(''))">Log out</a></div>`;
-  const sel=document.getElementById('typeSel');
-  document.getElementById('createBtn').onclick=()=>{
-    const nt=(sel&&sel.value)||'gift';
-    applyTheme(nt);
-    app.innerHTML=`<div class="spinwrap"><div class="spin"></div><p class="muted">Creating your ${THEMES[nt].name.toLowerCase()} keychain&#8230;</p></div>`;
-    setTimeout(()=>{go('tag='+newTagId()+'&type='+nt);},950);
-  };
   document.querySelectorAll('.delrow').forEach(b=>b.onclick=async()=>{
     const tg=b.dataset.tag,ti=b.dataset.title||'this keychain';
     if(!confirm('Delete "'+ti+'"?\n\nThis removes the page and all its photos, video, voice and message everywhere. It cannot be undone.'))return;
