@@ -408,6 +408,27 @@ function renderCustomer(type,d,items){
     ${gal}${voice}${msg}`;
 }
 
+function chooseView(tag){
+  resetTheme();
+  app.innerHTML=`
+    <div class="hero"><div class="emoji">&#10024;</div><h1>What's this keychain for?</h1>
+      <p class="muted">Pick a use to set it up &mdash; you can change it anytime.</p></div>
+    <div class="card">
+      <label class="fld">Choose your keychain use</label>
+      <select class="sel" id="useSel">`+TYPE_ORDER.map(k=>
+        `<option value="${k}">${THEMES[k].emoji} ${THEMES[k].name}</option>`).join('')+`</select>
+      <button class="btn full" id="goBtn" style="margin-top:12px">Continue</button>
+    </div>
+    <div class="foot"><a class="link" onclick="go('setup=1')">&larr; My keychains</a></div>`;
+  const sel=document.getElementById('useSel');
+  document.getElementById('goBtn').onclick=()=>{
+    const nt=(sel&&sel.value)||'gift';
+    applyTheme(nt);
+    app.innerHTML=`<div class="spinwrap"><div class="spin"></div><p class="muted">Setting up your ${THEMES[nt].name.toLowerCase()} keychain&#8230;</p></div>`;
+    setTimeout(()=>{go('tag='+encodeURIComponent(tag)+'&type='+nt);},800);
+  };
+}
+
 async function viewTag(tag,forceCustomer){
   app.innerHTML=`<div class="loader">Opening&#8230;</div>`;
   let page;try{page=await getPage(tag);}catch(e){app.innerHTML=notReady();return;}
@@ -421,16 +442,14 @@ async function viewTag(tag,forceCustomer){
    :`<div class="hero"><div class="emoji">${THEMES[type].emoji}</div><h1>Nothing here yet</h1>
      <p class="muted">Add your details below &mdash; they'll show up here.</p></div>`;
 
+  const wantChoose = params().has('choose') || (!exists && !urlType);
+  if(mine && !forceCustomer && wantChoose){ chooseView(tag); return; }
+
   if(mine && !forceCustomer){
     const T=THEMES[type];
-    const switcher=`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+    const switcher=`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
         <span class="muted" style="font-size:14px">Type: <b style="color:var(--ink)">${T.name}</b></span>
-        <a class="link" id="chgType">Change</a></div>
-      <div id="segWrap" style="display:none">
-        <div class="seg">`+TYPE_ORDER.map(k=>
-          `<button class="${k===type?'on':''}" onclick="go('tag=${encodeURIComponent(tag)}&type=${k}')"><span class="e">${THEMES[k].emoji}</span>${THEMES[k].name}</button>`).join('')+`</div>
-        <div class="segnote">Pick what this keychain is for &mdash; the page changes to match. (Switching clears unsaved edits.)</div>
-      </div>`;
+        <a class="link" onclick="go('tag=${encodeURIComponent(tag)}&choose=1')">Change use</a></div>`;
     const mediaBlock=T.media?`
         <div class="field"><label class="fld">Photos &amp; videos</label>
           <div class="thumbrow" id="thumbs"></div>
