@@ -467,7 +467,7 @@ async function init(){
   function applyAuth(s){session=s;canWrite=!!s;userId=s&&s.user?s.user.id:null;
     isAdmin=!!(s&&s.user&&ADMIN_EMAILS.includes(String(s.user.email||'').toLowerCase()));}
   try{const {data}=await sb.auth.getSession();applyAuth(data.session);}catch(e){}
-  sb.auth.onAuthStateChange((_e,s)=>{applyAuth(s);route();});
+  sb.auth.onAuthStateChange((_e,s)=>{applyAuth(s);if(_e==='PASSWORD_RECOVERY'){go('reset=1');return;}route();});
   route();
 }
 function setupNeeded(){return `<div class="card"><h2>Almost ready</h2>
@@ -480,6 +480,8 @@ function route(){const p=params();
   if(p.get('tag'))return viewTag(p.get('tag'),p.has('pv'));
   if(p.has('signup'))return authView('signup');
   if(p.has('login'))return authView('login');
+  if(p.has('forgot'))return forgotView();
+  if(p.has('reset'))return resetView();
   if(p.has('setup'))return setupList();
   return home();
 }
@@ -543,6 +545,7 @@ function authView(mode){resetTheme();
     <p class="muted">${signup?'Free. You can make and manage your own keychains.':'Welcome back.'}</p>
     <div class="field"><label class="fld">Email</label><input id="email" type="email" autocapitalize="off" autocomplete="email"></div>
     <div class="field"><label class="fld">Password${signup?' (min 6 characters)':''}</label><input id="pass" type="password" autocomplete="${signup?'new-password':'current-password'}"></div>
+    ${signup?'':`<div style="margin:-6px 0 14px;text-align:right"><a class="link" onclick="go('forgot=1')">Forgot password?</a></div>`}
     <button class="btn full" id="goBtn">${signup?'Create account':'Log in'}</button>
     <div class="err" id="autherr"></div>
     <div class="ok" id="authok"></div>
@@ -568,6 +571,44 @@ function authView(mode){resetTheme();
         if(error){err.textContent=error.message;return;}
         afterAuth();
       }
+    }catch(e){err.textContent='Something went wrong. Try again.';}
+  };
+}
+
+function forgotView(){resetTheme();
+  app.innerHTML=`
+  <div class="card"><h2>Reset your password</h2>
+    <p class="muted">Enter your account email and we'll send you a link to set a new password.</p>
+    <div class="field"><label class="fld">Email</label><input id="email" type="email" autocapitalize="off" autocomplete="email"></div>
+    <button class="btn full" id="goBtn">Send reset link</button>
+    <div class="err" id="autherr"></div><div class="ok" id="authok"></div>
+    <div class="foot"><a class="link" onclick="go('login=1')">&larr; Back to log in</a></div></div>`;
+  document.getElementById('goBtn').onclick=async()=>{
+    const err=document.getElementById('autherr'),ok=document.getElementById('authok');err.textContent='';ok.textContent='';
+    const email=document.getElementById('email').value.trim();
+    if(!email){err.textContent='Enter your email.';return;}
+    try{const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+      if(error){err.textContent=error.message;return;}
+      ok.textContent='Check your email for the reset link, then open it on this phone. (Check spam too.)';
+    }catch(e){err.textContent='Something went wrong. Try again.';}
+  };
+}
+function resetView(){resetTheme();
+  app.innerHTML=`
+  <div class="card"><h2>Set a new password</h2>
+    <p class="muted">Choose a new password for your account.</p>
+    <div class="field"><label class="fld">New password (min 6 characters)</label><input id="pass" type="password" autocomplete="new-password"></div>
+    <button class="btn full" id="goBtn">Update password</button>
+    <div class="err" id="autherr"></div><div class="ok" id="authok"></div>
+    <div class="foot"><a class="link" onclick="go('login=1')">Back to log in</a></div></div>`;
+  document.getElementById('goBtn').onclick=async()=>{
+    const err=document.getElementById('autherr'),ok=document.getElementById('authok');err.textContent='';ok.textContent='';
+    const password=document.getElementById('pass').value;
+    if(!password||password.length<6){err.textContent='Password must be at least 6 characters.';return;}
+    try{const {error}=await sb.auth.updateUser({password});
+      if(error){err.textContent=error.message;return;}
+      ok.textContent='Password updated. Taking you to your keychains…';
+      setTimeout(()=>go('setup=1'),900);
     }catch(e){err.textContent='Something went wrong. Try again.';}
   };
 }
@@ -834,13 +875,15 @@ async function setupList(){
 }
 /* ---------- tasteful motion: scroll-reveal + custom cursor ---------- */
 (function initMotion(){
-  try{
-    const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},
-      {rootMargin:'0px 0px -8% 0px',threshold:0.1});
-    const scan=()=>{document.querySelectorAll('.reveal:not(.io-bound)').forEach(el=>{el.classList.add('io-bound');io.observe(el);});try{wireReels();wireAudio();}catch(_){}};
-    new MutationObserver(scan).observe(app,{childList:true,subtree:true});
-    scan();
-  }catch(e){document.querySelectorAll('.reveal').forEach(el=>el.classList.add('in'));try{wireReels();wireAudio();}catch(_){}}
+  function revealScan(){const h=(window.innerHeight||800)*0.92;
+    document.querySelectorAll('.reveal:not(.in)').forEach(el=>{if(el.getBoundingClientRect().top<h)el.classList.add('in');});}
+  function enhance(){revealScan();try{wireReels();wireAudio();}catch(_){}}
+  addEventListener('scroll',revealScan,{passive:true});
+  addEventListener('resize',revealScan,{passive:true});
+  try{new MutationObserver(enhance).observe(app,{childList:true,subtree:true});}catch(e){}
+  enhance();setTimeout(revealScan,250);setTimeout(revealScan,1000);
+  // safety: never leave content hidden
+  setTimeout(()=>{document.querySelectorAll('.reveal:not(.in)').forEach(el=>{if(el.getBoundingClientRect().top<(window.innerHeight||800))el.classList.add('in');});},2500);
   try{
     if(window.matchMedia('(pointer:fine)').matches && !('ontouchstart' in window)){
       const dot=document.createElement('div');dot.className='cursor-dot';
