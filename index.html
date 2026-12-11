@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tap-to-Memory</title>
-<meta name="theme-color" content="#c75b4a">
+<meta name="theme-color" content="#14110f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Tap-to-Memory">
 <link id="manifest" rel="manifest">
 <link id="appleIcon" rel="apple-touch-icon">
@@ -22,9 +22,9 @@
 <!-- =============================================================== -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-  :root{--bg:#f6f2ea;--card:#fffdf9;--ink:#1d1a16;--muted:#8d8378;--accent:#bb4b2c;
-    --accent-soft:#f0e5db;--line:#e6ddd0;--radius:16px;
-    --btnink:#fffdf9;--bar-bg:rgba(246,242,234,.78);--input-bg:#fffdf9;
+  :root{color-scheme:dark;--bg:#14110f;--card:#1e1a17;--ink:#f2ece2;--muted:#a89c8c;--accent:#e0a15e;
+    --accent-soft:#241f1b;--line:#302a25;--radius:16px;
+    --btnink:#201812;--bar-bg:rgba(20,17,15,.78);--input-bg:#1e1a17;
     --serif:'Fraunces',Georgia,'Times New Roman',serif;
     --sans:'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
   *{box-sizing:border-box}
@@ -83,7 +83,7 @@
   .gallery{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
   .gallery.one{grid-template-columns:1fr}
   .gallery img,.gallery video{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:14px;
-    border:1px solid var(--line);background:#efe9e1;display:block}
+    border:1px solid var(--line);background:#241f1b;display:block}
   .msg{background:var(--accent-soft);border-radius:14px;padding:18px;font-size:16px;line-height:1.6;white-space:pre-wrap;margin-bottom:14px}
   .inforow{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
   .inforow:last-child{border-bottom:none}
@@ -258,12 +258,12 @@ const THEMES={
 const TYPE_ORDER=['gift','pet','safety','card','social'];
 /* Full per-use-case palettes: each use re-skins the whole page */
 const UI={
-  neutral:{bg:'#f6f2ea',card:'#fffdf9',ink:'#1d1a16',muted:'#8d8378',accent:'#bb4b2c',soft:'#f0e5db',line:'#e6ddd0',btnink:'#fffdf9',bar:'rgba(246,242,234,.78)',input:'#fffdf9'},
-  gift:{bg:'#fff6f1',card:'#ffffff',ink:'#3a2630',muted:'#9c7d88',accent:'#d6336c',soft:'#ffe1ec',line:'#f4dde5',btnink:'#ffffff',bar:'rgba(255,246,241,.9)',input:'#ffffff'},
-  pet:{bg:'#eefaf2',card:'#ffffff',ink:'#173525',muted:'#6f9683',accent:'#0b7a4b',soft:'#d4f1e1',line:'#d2ebdc',btnink:'#ffffff',bar:'rgba(238,250,242,.9)',input:'#ffffff'},
-  safety:{bg:'#fff8f2',card:'#ffffff',ink:'#3a2a1e',muted:'#9a8574',accent:'#e8590c',soft:'#ffe3cc',line:'#f5e2d2',btnink:'#ffffff',bar:'rgba(255,248,242,.9)',input:'#ffffff'},
-  card:{bg:'#0d0f14',card:'#161a22',ink:'#eef1f6',muted:'#9aa3b2',accent:'#2b6cff',soft:'#1b2740',line:'#232a36',btnink:'#ffffff',bar:'rgba(13,15,20,.85)',input:'#111622',dark:true},
-  social:{bg:'#2b0f54',card:'rgba(255,255,255,.12)',ink:'#ffffff',muted:'rgba(255,255,255,.72)',accent:'#ffffff',soft:'rgba(255,255,255,.18)',line:'rgba(255,255,255,.24)',btnink:'#6d28d9',bar:'rgba(43,15,84,.55)',input:'rgba(255,255,255,.14)',glass:true,bgimg:'radial-gradient(130% 130% at 12% 0%,#8b5cf6 0%,#5b21b6 42%,#2b0f54 100%)'}
+  neutral:{bg:'#14110f',card:'#1e1a17',ink:'#f2ece2',muted:'#a89c8c',accent:'#e0a15e',soft:'#241f1b',line:'#302a25',btnink:'#201812',bar:'rgba(20,17,15,.78)',input:'#1e1a17',dark:true},
+  gift:{bg:'#190f14',card:'#231820',ink:'#f6e8ee',muted:'#b79aa6',accent:'#ef6ea2',soft:'#2e1a24',line:'#38232f',btnink:'#2a0f1b',bar:'rgba(25,15,20,.78)',input:'#231820',dark:true},
+  pet:{bg:'#0d1611',card:'#15211b',ink:'#e6f3ec',muted:'#8fae9f',accent:'#49b183',soft:'#122a20',line:'#1f362a',btnink:'#08231a',bar:'rgba(13,22,17,.78)',input:'#15211b',dark:true},
+  safety:{bg:'#171009',card:'#221a12',ink:'#f4ead9',muted:'#b7a48c',accent:'#e8903a',soft:'#2c1f12',line:'#352a1c',btnink:'#2a1708',bar:'rgba(23,16,9,.78)',input:'#221a12',dark:true},
+  card:{bg:'#0d0f14',card:'#161a22',ink:'#eef1f6',muted:'#9aa3b2',accent:'#6ea0ff',soft:'#16203a',line:'#232a36',btnink:'#071024',bar:'rgba(13,15,20,.8)',input:'#161a22',dark:true},
+  social:{bg:'#130c1e',card:'#1d1630',ink:'#efe9fb',muted:'#a79fc0',accent:'#b093ff',soft:'#211a3a',line:'#2d2447',btnink:'#1a0b33',bar:'rgba(19,12,30,.78)',input:'#1d1630',dark:true}
 };
 function applyVars(v){const r=document.documentElement.style;
   const map={bg:'--bg',card:'--card',ink:'--ink',muted:'--muted',accent:'--accent',soft:'--accent-soft',line:'--line',btnink:'--btnink',bar:'--bar-bg',input:'--input-bg'};
@@ -272,7 +272,7 @@ function applyVars(v){const r=document.documentElement.style;
     document.body.classList.toggle('glass',!!v.glass);
     document.body.style.backgroundImage=v.bgimg||'';}
   const m=document.querySelector('meta[name=theme-color]');
-  if(m)m.setAttribute('content',v.dark?'#0d0f14':(v.glass?'#4c1d95':v.accent));}
+  if(m)m.setAttribute('content',v.bg||v.accent);}
 function applyTheme(type){applyVars(UI[type]?UI[type]:UI.neutral);}
 function resetTheme(){applyVars(UI.neutral);}
 
@@ -293,7 +293,7 @@ function setupPWA(){try{
   const lg=document.getElementById('appLogo');if(lg)lg.src=LOGO;
   const ai=document.getElementById('appleIcon');ai.setAttribute('href',LOGO);ai.setAttribute('sizes','192x192');
   const m={name:'Tap-to-Memory',short_name:'Memories',start_url:location.pathname||'/',scope:'./',
-    display:'standalone',orientation:'portrait',background_color:'#fcf8f3',theme_color:'#c75b4a',
+    display:'standalone',orientation:'portrait',background_color:'#14110f',theme_color:'#14110f',
     icons:[{src:LOGO,sizes:'192x192',type:'image/png',purpose:'any maskable'}]};
   const url=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'}));
   document.getElementById('manifest').setAttribute('href',url);
